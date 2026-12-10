@@ -4,6 +4,12 @@ This beginner-friendly Python project opens a local webcam, detects faces, draws
 
 `Camera → OpenCV face detector → cropped face → glasses classifier → preview`
 
+## Architecture diagram
+
+![VisionTrack AI face and glasses workflow](docs/visiontrack-architecture.png)
+
+Open the [interactive HTML diagram](docs/visiontrack-architecture.html) for a larger view. Read it left to right: the webcam provides a frame, OpenCV locates a face, the app crops that face and converts it to RGB, TinyClsNet predicts glasses present or absent, and OpenCV draws the label and FPS in the preview window. The classifier is pretrained; this project does not train it.
+
 The face detector is OpenCV's bundled frontal-face cascade. The glasses classifier is a small pretrained model from `glasses-detector`. Models load once at startup. Frames stay on the computer and are not saved or uploaded. The glasses model's weights download automatically on first use, so internet access is needed then.
 
 ## Run on macOS
