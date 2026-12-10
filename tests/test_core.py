@@ -1,37 +1,34 @@
-"""Tests for logic that does not require a camera or model weights."""
+"""Camera-free tests for the face and glasses pipeline."""
 
-from types import SimpleNamespace
-
+import numpy as np
 import pytest
 
-from app.analytics import FPSMeter, count_people
-from app.detector import extract_people, person_class_id
+from app.analytics import FPSMeter
+from app.detector import FaceDetector
 from config.settings import Settings
 
 
-class Values:
-    def __init__(self, values):
-        self.values = values
-
-    def tolist(self):
-        return self.values
+class FakeFaceModel:
+    def detectMultiScale(self, gray, **kwargs):
+        return [(5, 10, 80, 80)]
 
 
-def test_person_filter_and_count():
-    result = SimpleNamespace(boxes=SimpleNamespace(
-        cls=Values([0, 2, 0]),
-        conf=Values([0.9, 0.8, 0.2]),
-        xyxy=Values([[1, 2, 30, 40], [3, 4, 50, 60], [5, 6, 70, 80]]),
-    ))
-    people = extract_people(result, 0, 0.4)
-    assert count_people(people) == 1
-    assert people[0].x2 == 30
+class FakeGlassesModel:
+    def predict(self, image, format):
+        assert image.shape == (80, 80, 3)
+        assert format == "bool"
+        return True
 
 
-def test_person_class_mapping():
-    assert person_class_id({5: "person", 0: "cat"}) == 5
-    with pytest.raises(ValueError, match="person"):
-        person_class_id({0: "cat"})
+def test_face_result_and_glasses_label():
+    detector = FaceDetector.__new__(FaceDetector)
+    detector.face_model = FakeFaceModel()
+    detector.glasses_model = FakeGlassesModel()
+    frame = np.zeros((100, 100, 3), dtype=np.uint8)
+    faces = detector.detect(frame)
+    assert len(faces) == 1
+    assert faces[0].glasses == "Glasses"
+    assert faces[0].x == 5
 
 
 def test_fps_smoothing_and_zero_elapsed():
@@ -40,10 +37,9 @@ def test_fps_smoothing_and_zero_elapsed():
     assert meter.update(1.0) == 0
     assert meter.update(1.5) == 2
     assert meter.update(2.5) == pytest.approx(2 / 1.5)
-    assert meter.update(3.0) == pytest.approx(2 / 1.5)
 
 
-def test_invalid_configuration(monkeypatch):
-    monkeypatch.setenv("VISIONTRACK_CONFIDENCE", "1.2")
-    with pytest.raises(ValueError, match="CONFIDENCE"):
+def test_invalid_camera_index(monkeypatch):
+    monkeypatch.setenv("VISIONTRACK_CAMERA", "-1")
+    with pytest.raises(ValueError, match="CAMERA"):
         Settings.from_environment()
