@@ -1,11 +1,5 @@
 # VisionTrack AI --- Project Context for Codex
 
-> **Scope update (2026-12-10):** The student TP now focuses on face detection
-> and visible glasses/no-glasses classification, with approximate FPS. The
-> previous person-detection and per-frame counting MVP below is retained as
-> historical context. The current implementation and setup instructions are
-> described in `README.md`. Gender inference from faces remains excluded.
-
 > Source of truth for the initial implementation. Read this document
 > before changing the repository. Build incrementally, explain important
 > decisions, and do not expand scope without approval.

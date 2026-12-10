@@ -1,4 +1,4 @@
-"""Run the local face and glasses camera preview."""
+"""Run the local person-detection camera preview."""
 
 import sys
 import time
@@ -7,18 +7,26 @@ from app.analytics import FPSMeter
 from config.settings import Settings
 
 
+def select_device() -> str:
+    """Prefer Apple acceleration when available, otherwise use CPU."""
+    import torch
+
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
 def main() -> int:
     camera = None
     try:
         import cv2
 
         from app.camera import open_camera
-        from app.detector import FaceDetector
+        from app.detector import PersonDetector
         from app.visualizer import draw_frame
 
         settings = Settings.from_environment()
-        print("Models: OpenCV face cascade + glasses classifier | device: CPU")
-        detector = FaceDetector()
+        device = select_device()
+        print(f"Model: {settings.model_name} | device: {device}")
+        detector = PersonDetector(settings.model_name, device)
         camera = open_camera(settings.camera_index, settings.frame_width, settings.frame_height)
         fps_meter = FPSMeter()
         failures = 0
@@ -30,10 +38,10 @@ def main() -> int:
                     raise RuntimeError("Camera stopped supplying frames. Check its connection and permissions.")
                 continue
             failures = 0
-            faces = detector.detect(frame)
+            detections = detector.detect(frame, settings.confidence_threshold, settings.image_size)
             fps = fps_meter.update(time.perf_counter())
-            draw_frame(frame, faces, fps)
-            cv2.imshow("VisionTrack AI - faces and glasses (q or Esc to quit)", frame)
+            draw_frame(frame, detections, fps)
+            cv2.imshow("VisionTrack AI (q or Esc to quit)", frame)
             if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
                 break
         return 0
